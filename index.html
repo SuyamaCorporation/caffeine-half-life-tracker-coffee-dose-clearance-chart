@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>カフェイン半減期トラッカー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-2xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-1">カフェイン半減期トラッカー</h1>
+    <p class="text-sm text-gray-500 mb-6">体内カフェイン濃度を半減期5時間で推算します。参考値です。医療アドバイスではありません。</p>
+
+    <!-- 摂取追加 -->
+    <div class="bg-white rounded-2xl shadow p-5 mb-4">
+      <h2 class="text-sm font-semibold text-gray-600 mb-3">摂取を追加</h2>
+      <!-- プリセット -->
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button class="preset-btn text-xs bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded-full" data-name="コーヒー" data-mg="80">コーヒー (80mg)</button>
+        <button class="preset-btn text-xs bg-amber-100 text-amber-700 hover:bg-amber-200 px-3 py-1 rounded-full" data-name="エスプレッソ" data-mg="150">エスプレッソ (150mg)</button>
+        <button class="preset-btn text-xs bg-green-100 text-green-700 hover:bg-green-200 px-3 py-1 rounded-full" data-name="紅茶" data-mg="40">紅茶 (40mg)</button>
+        <button class="preset-btn text-xs bg-green-100 text-green-700 hover:bg-green-200 px-3 py-1 rounded-full" data-name="緑茶" data-mg="30">緑茶 (30mg)</button>
+        <button class="preset-btn text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 px-3 py-1 rounded-full" data-name="エナジードリンク" data-mg="80">エナジードリンク (80mg)</button>
+      </div>
+      <div class="flex flex-wrap gap-2 items-end">
+        <div>
+          <label class="text-xs text-gray-500 block mb-1">ドリンク名</label>
+          <input id="drink-name" type="text" placeholder="コーヒー" maxlength="20" class="border border-gray-300 rounded-lg px-3 py-2 w-32 text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 block mb-1">カフェイン量 (mg)</label>
+          <input id="drink-mg" type="number" min="1" max="1000" placeholder="80" class="border border-gray-300 rounded-lg px-3 py-2 w-28 text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 block mb-1">摂取時刻</label>
+          <input id="drink-time" type="time" class="border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <button id="add-btn" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-4 py-2 rounded-xl transition">追加</button>
+      </div>
+    </div>
+
+    <!-- 摂取リスト -->
+    <div class="bg-white rounded-2xl shadow p-5 mb-4">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-semibold text-gray-600">今日の摂取リスト</h2>
+        <button id="clear-list-btn" class="text-xs text-red-400 hover:text-red-600 underline">クリア</button>
+      </div>
+      <div id="drink-list" class="space-y-2 min-h-8">
+        <p id="list-empty" class="text-sm text-gray-400">まだ追加されていません</p>
+      </div>
+    </div>
+
+    <!-- 設定 -->
+    <div class="bg-white rounded-2xl shadow p-5 mb-4">
+      <h2 class="text-sm font-semibold text-gray-600 mb-2">設定</h2>
+      <div class="flex gap-4 flex-wrap">
+        <div>
+          <label class="text-xs text-gray-500 block mb-1">就寝予定時刻</label>
+          <input id="bed-time" type="time" value="23:00" class="border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 block mb-1">現在時刻（手動確認）</label>
+          <input id="now-time" type="time" class="border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </div>
+      </div>
+    </div>
+
+    <!-- サマリ -->
+    <div id="summary-panel" class="bg-white rounded-2xl shadow p-5 mb-4 hidden">
+      <h2 class="text-sm font-semibold text-gray-600 mb-3">カフェイン状況</h2>
+      <div class="grid grid-cols-3 gap-3 mb-2">
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+          <p class="text-xs text-gray-400">総摂取量</p>
+          <p id="total-mg" class="text-xl font-bold text-gray-800"></p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+          <p class="text-xs text-gray-400">現在の体内量</p>
+          <p id="current-mg" class="text-xl font-bold text-amber-600"></p>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 text-center">
+          <p class="text-xs text-gray-400">就寝時残量</p>
+          <p id="bed-mg" class="text-xl font-bold text-indigo-600"></p>
+        </div>
+      </div>
+      <div id="alert-box" class="hidden rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm p-3 mb-2">
+        過剰摂取注意: 本日の合計が400mgを超えています。健康的な上限の目安は400mg/日です。
+      </div>
+    </div>
+
+    <!-- チャート -->
+    <div class="bg-white rounded-2xl shadow p-5">
+      <h2 class="text-sm font-semibold text-gray-600 mb-3">24時間 体内カフェイン濃度（mg）</h2>
+      <div id="chart-empty" class="text-sm text-gray-400 text-center py-6">摂取を追加するとグラフが表示されます</div>
+      <svg id="chart-svg" class="hidden w-full" viewBox="0 0 500 200" aria-label="カフェイン濃度チャート" role="img"></svg>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'caffeine_today';
+  const HALF_LIFE_H = 5;
+
+  function todayPrefix() { return new Date().toISOString().slice(0,10); }
+
+  function loadItems() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (data.date !== todayPrefix()) return [];
+      return data.items || [];
+    } catch(e) { return []; }
+  }
+
+  function saveItems(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: todayPrefix(), items: items }));
+  }
+
+  function timeToHours(timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    return h + m / 60;
+  }
+
+  function getNowHours() {
+    const v = document.getElementById('now-time').value;
+    if (v) return timeToHours(v);
+    const n = new Date();
+    return n.getHours() + n.getMinutes() / 60;
+  }
+
+  function caffeineAt(items, timeH) {
+    return items.reduce(function(sum, it) {
+      const diff = timeH - timeToHours(it.time);
+      if (diff < 0) return sum;
+      return sum + it.mg * Math.pow(0.5, diff / HALF_LIFE_H);
+    }, 0);
+  }
+
+  function renderList() {
+    const items = loadItems();
+    const list = document.getElementById('drink-list');
+    const empty = document.getElementById('list-empty');
+    list.textContent = '';
+
+    if (items.length === 0) {
+      empty.classList.remove('hidden');
+      list.appendChild(empty);
+      return;
+    }
+
+    empty.classList.add('hidden');
+    items.forEach(function(it, idx) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-gray-50 rounded-xl px-3 py-2';
+
+      const left = document.createElement('div');
+      const name = document.createElement('span');
+      name.className = 'text-sm font-semibold text-gray-700';
+      name.textContent = it.name;
+      const detail = document.createElement('span');
+      detail.className = 'text-xs text-gray-400 ml-2';
+      detail.textContent = it.time + ' / ' + it.mg + 'mg';
+      left.appendChild(name);
+      left.appendChild(detail);
+
+      const del = document.createElement('button');
+      del.className = 'text-xs text-red-400 hover:text-red-600 ml-2';
+      del.textContent = '削除';
+      del.setAttribute('aria-label', it.name + 'を削除');
+      del.addEventListener('click', function() {
+        const cur = loadItems();
+        cur.splice(idx, 1);
+        saveItems(cur);
+        renderAll();
+      });
+
+      row.appendChild(left);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function renderSummary() {
+    const items = loadItems();
+    const panel = document.getElementById('summary-panel');
+    if (items.length === 0) {
+      panel.classList.add('hidden');
+      return;
+    }
+    panel.classList.remove('hidden');
+
+    const total = items.reduce(function(s, it){ return s + it.mg; }, 0);
+    const nowH = getNowHours();
+    const bedH = timeToHours(document.getElementById('bed-time').value || '23:00');
+    const curMg = caffeineAt(items, nowH);
+    const bedMg = caffeineAt(items, bedH);
+
+    document.getElementById('total-mg').textContent = total + 'mg';
+    document.getElementById('current-mg').textContent = curMg.toFixed(0) + 'mg';
+    document.getElementById('bed-mg').textContent = bedMg.toFixed(0) + 'mg';
+
+    const alert = document.getElementById('alert-box');
+    if (total > 400) alert.classList.remove('hidden');
+    else alert.classList.add('hidden');
+  }
+
+  function renderChart() {
+    const items = loadItems();
+    const svg = document.getElementById('chart-svg');
+    const empty = document.getElementById('chart-empty');
+    if (items.length === 0) {
+      svg.classList.add('hidden');
+      empty.classList.remove('hidden');
+      return;
+    }
+    svg.classList.remove('hidden');
+    empty.classList.add('hidden');
+
+    const W=500, H=200, padL=45, padR=10, padT=10, padB=30;
+    const STEPS = 96; // 24h / 15min
+    const points = [];
+    for (let i = 0; i <= STEPS; i++) {
+      const h = i * (24 / STEPS);
+      points.push({ h: h, mg: caffeineAt(items, h) });
+    }
+    const maxMg = Math.max.apply(null, points.map(function(p){ return p.mg; })) || 1;
+    const alertThreshold = 400;
+
+    function xPos(h) { return padL + (h / 24) * (W - padL - padR); }
+    function yPos(mg) { return padT + (1 - mg / (Math.max(maxMg, alertThreshold) * 1.1)) * (H - padT - padB); }
+
+    let content = '';
+
+    // Grid
+    for (let g = 0; g <= 4; g++) {
+      const mg = Math.round((Math.max(maxMg, alertThreshold) * 1.1) * (1 - g/4));
+      const y = padT + (g/4) * (H - padT - padB);
+      content += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W-padR) + '" y2="' + y.toFixed(1) + '" stroke="#e5e7eb" stroke-width="1"/>';
+      content += '<text x="' + (padL-3) + '" y="' + (y+4).toFixed(1) + '" text-anchor="end" font-size="9" fill="#9ca3af">' + mg + '</text>';
+    }
+
+    // 400mg alert line
+    const alertY = yPos(alertThreshold);
+    if (alertY > padT && alertY < H - padB) {
+      content += '<line x1="' + padL + '" y1="' + alertY.toFixed(1) + '" x2="' + (W-padR) + '" y2="' + alertY.toFixed(1) + '" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="4 3"/>';
+      content += '<text x="' + (padL+2) + '" y="' + (alertY-3).toFixed(1) + '" font-size="9" fill="#f87171">400mg 上限目安</text>';
+    }
+
+    // X axis labels
+    for (let h = 0; h <= 24; h += 4) {
+      const x = xPos(h);
+      content += '<text x="' + x.toFixed(1) + '" y="' + (H-padB+14) + '" text-anchor="middle" font-size="10" fill="#9ca3af">' + h + 'h</text>';
+    }
+
+    // fill area
+    let areaPath = 'M' + xPos(0).toFixed(1) + ' ' + (H-padB) + ' ';
+    points.forEach(function(p) {
+      areaPath += 'L' + xPos(p.h).toFixed(1) + ' ' + yPos(p.mg).toFixed(1) + ' ';
+    });
+    areaPath += 'L' + xPos(24).toFixed(1) + ' ' + (H-padB) + ' Z';
+    content += '<path d="' + areaPath + '" fill="rgba(245,158,11,0.15)"/>';
+
+    // line
+    let linePath = '';
+    points.forEach(function(p, i) {
+      linePath += (i===0 ? 'M' : 'L') + xPos(p.h).toFixed(1) + ' ' + yPos(p.mg).toFixed(1) + ' ';
+    });
+    content += '<path d="' + linePath + '" fill="none" stroke="#f59e0b" stroke-width="2.5"/>';
+
+    // current time marker
+    const nowH = getNowHours();
+    if (nowH >= 0 && nowH <= 24) {
+      const nx = xPos(nowH);
+      content += '<line x1="' + nx.toFixed(1) + '" y1="' + padT + '" x2="' + nx.toFixed(1) + '" y2="' + (H-padB) + '" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/>';
+      content += '<text x="' + (nx+2).toFixed(1) + '" y="' + (padT+10) + '" font-size="9" fill="#6366f1">現在</text>';
+    }
+
+    // bed time marker
+    const bedH = timeToHours(document.getElementById('bed-time').value || '23:00');
+    if (bedH >= 0 && bedH <= 24) {
+      const bx = xPos(bedH);
+      content += '<line x1="' + bx.toFixed(1) + '" y1="' + padT + '" x2="' + bx.toFixed(1) + '" y2="' + (H-padB) + '" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="3 3"/>';
+      content += '<text x="' + (bx+2).toFixed(1) + '" y="' + (padT+22) + '" font-size="9" fill="#8b5cf6">就寝</text>';
+    }
+
+    // intake markers
+    items.forEach(function(it) {
+      const x = xPos(timeToHours(it.time));
+      const y = yPos(it.mg);
+      content += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>';
+    });
+
+    svg.innerHTML = content;
+  }
+
+  function renderAll() {
+    renderList();
+    renderSummary();
+    renderChart();
+  }
+
+  // Presets
+  document.querySelectorAll('.preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('drink-name').value = btn.dataset.name;
+      document.getElementById('drink-mg').value   = btn.dataset.mg;
+      // set time to now
+      const n = new Date();
+      const hh = ('0'+n.getHours()).slice(-2);
+      const mm = ('0'+n.getMinutes()).slice(-2);
+      document.getElementById('drink-time').value = hh+':'+mm;
+    });
+  });
+
+  // Set default now time
+  (function() {
+    const n = new Date();
+    const hh = ('0'+n.getHours()).slice(-2);
+    const mm = ('0'+n.getMinutes()).slice(-2);
+    document.getElementById('now-time').value = hh+':'+mm;
+    document.getElementById('drink-time').value = hh+':'+mm;
+  })();
+
+  document.getElementById('add-btn').addEventListener('click', function() {
+    const nameRaw = document.getElementById('drink-name').value.trim();
+    const mg = parseFloat(document.getElementById('drink-mg').value);
+    const time = document.getElementById('drink-time').value;
+    if (!nameRaw || !mg || !time) { alert('ドリンク名・mg・時刻をすべて入力してください'); return; }
+    if (mg <= 0 || mg > 2000) { alert('カフェイン量は1〜2000mgで入力してください'); return; }
+
+    const items = loadItems();
+    // Use textContent-safe name
+    items.push({ name: nameRaw.slice(0, 20), mg: Math.round(mg), time: time });
+    items.sort(function(a, b) { return a.time.localeCompare(b.time); });
+    saveItems(items);
+    renderAll();
+  });
+
+  document.getElementById('clear-list-btn').addEventListener('click', function() {
+    if (!confirm('今日の摂取リストを削除しますか？')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderAll();
+  });
+
+  document.getElementById('bed-time').addEventListener('change', renderAll);
+  document.getElementById('now-time').addEventListener('change', renderAll);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
